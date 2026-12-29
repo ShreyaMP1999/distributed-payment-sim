@@ -22,9 +22,18 @@
 <h2>Result</h2><pre id="result" role="status" aria-live="polite">Ready. Create two accounts to get started.</pre>
 <script>
 const value=id=>document.getElementById(id).value.trim();
-function cents(id){const n=Number(value(id));if(!Number.isSafeInteger(n))throw Error('Enter a whole amount within the safe integer range.');return n;}
+function cents(id){const n=Number(value(id));if(!/^\d+$/.test(value(id))||!Number.isSafeInteger(n))throw Error('Enter a whole amount within the safe integer range.');return n;}
 function newKey(){document.getElementById('key').value=crypto.randomUUID();}newKey();document.getElementById('newKey').onclick=newKey;
-async function request(url,body,key){const headers={'Content-Type':'application/json'};if(key)headers['Idempotency-Key']=key;const r=await fetch('/api/v1/'+url,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined});const data=await r.json();document.getElementById('result').textContent=JSON.stringify(data,null,2);if(!r.ok)throw Error(data.message||'Request failed');return data;}
+async function request(url,body,key){const headers={'Content-Type':'application/json'};if(key)headers['Idempotency-Key']=key;const r=await fetch('/api/v1/'+url,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined});
+  const raw=await r.text();
+  const data=JSON.parse(raw);
+  if(!r.ok)throw Error(data.message||'Request failed');
+  // Preserve the server's original digits when JavaScript cannot represent a long.
+  const rows=Array.isArray(data)?data:[data];
+  const unsafe=rows.some(row=>Object.values(row).some(v=>typeof v==='number'&&!Number.isSafeInteger(v)));
+  document.getElementById('result').textContent=unsafe?raw:JSON.stringify(data,null,2);
+  return data;
+}
 function form(id,run){document.getElementById(id).addEventListener('submit',async e=>{e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;try{await run();}catch(err){document.getElementById('result').textContent=err.message;}finally{button.disabled=false;}});}
 form('create',async()=>{const a=await request('accounts',{ownerName:value('owner'),initialBalanceCents:cents('initial')});document.getElementById('account').value=a.id;if(!value('payer'))document.getElementById('payer').value=a.id;else if(!value('payee'))document.getElementById('payee').value=a.id;});
 form('lookup',()=>request('accounts/'+encodeURIComponent(value('account'))));
