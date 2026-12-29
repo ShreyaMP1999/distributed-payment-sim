@@ -158,4 +158,30 @@ class PaymentControllerIT {
         .andExpect(jsonPath("$[1].amountCents").value(60));
     mvc.perform(get(route, UUID.randomUUID())).andExpect(status().isNotFound());
   }
+
+  @Test void competingPaymentsCannotSpendTheSameFunds() throws Exception {
+    String payer = account(100), first = account(0), second = account(0);
+    var start = new java.util.concurrent.CyclicBarrier(2);
+    var pool = Executors.newFixedThreadPool(2);
+    try {
+      var results = List.of(first, second).stream().map(recipient -> pool.submit(() -> {
+        start.await(5, java.util.concurrent.TimeUnit.SECONDS);
+        return mvc.perform(post("/api/v1/payments").header("Idempotency-Key", UUID.randomUUID().toString())
+            .contentType(MediaType.APPLICATION_JSON).content(body(payer, recipient, 80)))
+            .andReturn().getResponse().getStatus();
+      })).toList();
+      int successes = 0;
+      for (var result : results) {
+        int status = result.get(15, java.util.concurrent.TimeUnit.SECONDS);
+        if (status == 201) successes++;
+        else assertTrue(status == 400 || status == 409, "Unexpected status " + status);
+      }
+      assertEquals(1, successes);
+      assertEquals(20, balance(payer).get("balanceCents").asLong());
+      assertEquals(80, balance(first).get("balanceCents").asLong()
+          + balance(second).get("balanceCents").asLong());
+    } finally {
+      pool.shutdownNow();
+    }
+  }
 }
