@@ -107,4 +107,15 @@ class PaymentControllerIT {
       assertEquals(100,balance(payee).get("balanceCents").asLong());
     } finally { pool.shutdownNow(); }
   }
+
+  @Test void rejectsAmbiguousDepositsWithoutChangingBalance() throws Exception {
+    String id = account(100);
+    for (String input : List.of("{\"amountCents\":1.9}", "{\"amountCents\":1,\"amountCents\":2}",
+        "{\"amountCents\":2} {}", "{\"amountCents\":9223372036854775808}")) {
+      mvc.perform(post("/api/v1/accounts/{id}/deposit", id)
+          .contentType(MediaType.APPLICATION_JSON).content(input))
+          .andExpect(status().isBadRequest());
+    }
+    assertEquals(100, balance(id).get("balanceCents").asLong());
+  }
 }

@@ -5,6 +5,13 @@ spring:
   application:
     name: payment-sim
 
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+      fail-on-trailing-tokens: true
+    parser:
+      strict-duplicate-detection: true
+
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/paymentsim}
     username: ${DB_USERNAME:paymentsim}
