@@ -139,4 +139,23 @@ class PaymentControllerIT {
     assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
         () -> ledger.saveAndFlush(duplicate));
   }
+
+  @Test void ledgerShowsBothSidesOnceAfterReplay() throws Exception {
+    String payer = account(100), payee = account(0), key = UUID.randomUUID().toString();
+    String payload = body(payer, payee, 60);
+    String response = transfer(key, payload, 201);
+    transfer(key, payload, 201);
+    String route = "/api/v1/payments/{id}/ledger";
+    mvc.perform(get(route, om.readTree(response).get("id").asText()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(2))
+        .andExpect(jsonPath("$[0].direction").value("DEBIT"))
+        .andExpect(jsonPath("$[0].accountId").value(payer))
+        .andExpect(jsonPath("$[0].amountCents").value(60))
+        .andExpect(jsonPath("$[0].createdAt").isString())
+        .andExpect(jsonPath("$[1].direction").value("CREDIT"))
+        .andExpect(jsonPath("$[1].accountId").value(payee))
+        .andExpect(jsonPath("$[1].amountCents").value(60));
+    mvc.perform(get(route, UUID.randomUUID())).andExpect(status().isNotFound());
+  }
 }

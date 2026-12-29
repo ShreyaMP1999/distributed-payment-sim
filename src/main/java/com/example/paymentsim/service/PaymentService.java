@@ -14,6 +14,8 @@ import com.example.paymentsim.util.HashUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.example.paymentsim.dto.LedgerEntryResponse;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -32,6 +34,14 @@ public class PaymentService {
     this.paymentRepository = paymentRepository;
     this.accountRepository = accountRepository;
     this.ledgerEntryRepository = ledgerEntryRepository;
+  }
+
+  @Transactional(readOnly = true)
+  public List<LedgerEntryResponse> ledger(UUID id) {
+    if (!paymentRepository.existsById(id)) {
+      throw new NotFoundException("Payment not found: " + id);
+    }
+    return ledgerEntryRepository.findByPaymentIdOrderByDirectionDesc(id);
   }
 
   public PaymentResponse get(UUID id) {
