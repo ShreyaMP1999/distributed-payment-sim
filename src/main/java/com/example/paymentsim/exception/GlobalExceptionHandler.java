@@ -34,7 +34,10 @@ public class GlobalExceptionHandler {
 
   @ExceptionHandler(MethodArgumentNotValidException.class)
   public ResponseEntity<ApiError> validation(MethodArgumentNotValidException ex, HttpServletRequest req) {
-    return build(HttpStatus.BAD_REQUEST, "Validation failed", req.getRequestURI());
+    return build(HttpStatus.BAD_REQUEST, ex.getBindingResult().getFieldErrors().stream()
+        .map(error -> error.getField() + " " + error.getDefaultMessage())
+        .sorted()
+        .collect(java.util.stream.Collectors.joining(", ")), req.getRequestURI());
   }
 
   @ExceptionHandler({org.springframework.web.bind.MissingRequestHeaderException.class,

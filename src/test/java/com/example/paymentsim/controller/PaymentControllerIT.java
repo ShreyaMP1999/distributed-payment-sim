@@ -91,7 +91,9 @@ class PaymentControllerIT {
     mvc.perform(get("/api/v1/accounts/"+UUID.randomUUID())).andExpect(status().isNotFound());
     mvc.perform(post("/api/v1/accounts").contentType(MediaType.APPLICATION_JSON)
         .content("{\"ownerName\":\"\",\"initialBalanceCents\":-1}"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("message").value(org.hamcrest.Matchers.containsString("ownerName")))
+        .andExpect(jsonPath("message").value(org.hamcrest.Matchers.containsString("initialBalanceCents")));
   }
   @Test void concurrentDuplicateIsDebitedOnce() throws Exception {
     String payer=account(1000),payee=account(0),key=UUID.randomUUID().toString(),b=body(payer,payee,100);
