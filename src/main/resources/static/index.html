@@ -11,6 +11,14 @@
 <section><h2>Account balance</h2><form id="lookup"><label for="account">Account ID</label><input id="account" required placeholder="Account UUID"><button>Get balance</button></form><form id="deposit"><label for="depositAmount">Deposit in cents</label><input id="depositAmount" type="number" min="1" step="1" value="100" required><button>Deposit into this account</button></form></section>
 <section><h2>Send payment</h2><form id="payment"><label for="payer">Payer ID</label><input id="payer" required><label for="payee">Payee ID</label><input id="payee" required><label for="amount">Amount in cents</label><input id="amount" type="number" min="1" step="1" value="250" required><label for="key">Idempotency key</label><input id="key" required maxlength="120"><small>Keep this key to retry. Change it for a new payment.</small><button>Send or retry payment</button></form><button id="newKey" type="button">Generate new payment key</button></section>
 </main>
+<section style="margin-top:20px">
+  <h2>Payment ledger</h2>
+  <form id="ledger">
+    <label for="paymentId">Payment ID</label>
+    <input id="paymentId" placeholder="Payment UUID" required>
+    <button>View debit and credit</button>
+  </form>
+</section>
 <h2>Result</h2><pre id="result" role="status" aria-live="polite">Ready. Create two accounts to get started.</pre>
 <script>
 const value=id=>document.getElementById(id).value.trim();
@@ -21,6 +29,10 @@ function form(id,run){document.getElementById(id).addEventListener('submit',asyn
 form('create',async()=>{const a=await request('accounts',{ownerName:value('owner'),initialBalanceCents:cents('initial')});document.getElementById('account').value=a.id;if(!value('payer'))document.getElementById('payer').value=a.id;else if(!value('payee'))document.getElementById('payee').value=a.id;});
 form('lookup',()=>request('accounts/'+encodeURIComponent(value('account'))));
 form('deposit',()=>{if(!value('account'))throw Error('Enter an account ID first.');return request('accounts/'+encodeURIComponent(value('account'))+'/deposit',{amountCents:cents('depositAmount')});});
-form('payment',()=>request('payments',{payerAccountId:value('payer'),payeeAccountId:value('payee'),amountCents:cents('amount')},value('key')));
+form('ledger',()=>request('payments/'+encodeURIComponent(value('paymentId'))+'/ledger'));
+form('payment',async()=>{
+  const payment=await request('payments',{payerAccountId:value('payer'),payeeAccountId:value('payee'),amountCents:cents('amount')},value('key'));
+  document.getElementById('paymentId').value=payment.id;
+});
 </script>
 </html>
