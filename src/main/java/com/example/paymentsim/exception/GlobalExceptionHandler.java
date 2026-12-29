@@ -53,6 +53,16 @@ public class GlobalExceptionHandler {
     return build(HttpStatus.CONFLICT, "Conflicting write. Retry the request with the same Idempotency-Key.", req.getRequestURI());
   }
 
+  @ExceptionHandler({org.springframework.web.HttpRequestMethodNotSupportedException.class,
+      org.springframework.web.HttpMediaTypeNotSupportedException.class,
+      org.springframework.web.servlet.resource.NoResourceFoundException.class})
+  public ResponseEntity<ApiError> httpError(org.springframework.web.ErrorResponse ex, HttpServletRequest req) {
+    HttpStatus status = HttpStatus.valueOf(ex.getStatusCode().value());
+    return ResponseEntity.status(status).headers(ex.getHeaders())
+        .body(new ApiError(Instant.now(), status.value(), status.getReasonPhrase(),
+            status.getReasonPhrase(), req.getRequestURI()));
+  }
+
   @ExceptionHandler(Exception.class)
   public ResponseEntity<ApiError> generic(Exception ex, HttpServletRequest req) {
     return build(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error", req.getRequestURI());

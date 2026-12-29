@@ -120,4 +120,13 @@ class PaymentControllerIT {
     }
     assertEquals(100, balance(id).get("balanceCents").asLong());
   }
+
+  @Test void preservesHttpErrorsAndAllowedMethods() throws Exception {
+    mvc.perform(delete("/api/v1/accounts/{id}", UUID.randomUUID()))
+        .andExpect(status().isMethodNotAllowed())
+        .andExpect(header().string("Allow", org.hamcrest.Matchers.containsString("GET")));
+    mvc.perform(post("/api/v1/accounts").contentType(MediaType.TEXT_PLAIN).content("x"))
+        .andExpect(status().isUnsupportedMediaType());
+    mvc.perform(get("/api/v1/missing")).andExpect(status().isNotFound());
+  }
 }
