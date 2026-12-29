@@ -129,4 +129,14 @@ class PaymentControllerIT {
         .andExpect(status().isUnsupportedMediaType());
     mvc.perform(get("/api/v1/missing")).andExpect(status().isNotFound());
   }
+
+  @Test void databaseRejectsAnExtraDebit() throws Exception {
+    String payer = account(100), payee = account(0);
+    String response = transfer(UUID.randomUUID().toString(), body(payer, payee, 10), 201);
+    UUID payment = UUID.fromString(om.readTree(response).get("id").asText());
+    var duplicate = new com.example.paymentsim.entity.LedgerEntry(UUID.randomUUID(),
+        UUID.fromString(payer), payment, com.example.paymentsim.entity.LedgerEntry.Direction.DEBIT, 10);
+    assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+        () -> ledger.saveAndFlush(duplicate));
+  }
 }
