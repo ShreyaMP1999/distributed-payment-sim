@@ -2,6 +2,7 @@
 """Exercise the running HTTP app using only Python's standard library."""
 import json
 import os
+import urllib.error
 import urllib.request
 import uuid
 
@@ -22,10 +23,25 @@ key = str(uuid.uuid4())
 payment = request('/api/v1/payments', payload, key)
 assert payment['status'] == 'COMPLETED'
 assert request('/api/v1/payments', payload, key) == payment
+payment_path = '/api/v1/payments/' + payment['id']
+assert request(payment_path) == payment
+try:
+    request('/api/v1/payments', dict(payload, amountCents=251), key)
+except urllib.error.HTTPError as error:
+    if error.code != 409:
+        raise
+else:
+    raise AssertionError('Expected a conflict for changed payment data')
+
+entries = request(payment_path + '/ledger')
+assert [(e['direction'], e['accountId'], e['amountCents']) for e in entries] == [
+    ('DEBIT', a['id'], 250),
+    ('CREDIT', b['id'], 250),
+]
 assert request('/api/v1/accounts/'+a['id'])['balanceCents'] == 750
 assert request('/api/v1/accounts/'+b['id'])['balanceCents'] == 250
 request('/api/v1/accounts/'+a['id']+'/deposit', {'amountCents': 50})
 assert request('/api/v1/accounts/'+a['id'])['balanceCents'] == 800
 with urllib.request.urlopen(origin+'/', timeout=15) as response:
     assert b'Payment Simulator' in response.read()
-print('PASS: health, browser page, accounts, transfer, retry, balances, deposit')
+print('PASS: health, browser page, accounts, transfer, retry, conflict, ledger, balances, deposit')
