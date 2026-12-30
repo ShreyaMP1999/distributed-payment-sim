@@ -184,4 +184,18 @@ class PaymentControllerIT {
       pool.shutdownNow();
     }
   }
+
+  @Test void createdResourcesIncludeStableLocations() throws Exception {
+    var response = mvc.perform(post("/api/v1/accounts").contentType(MediaType.APPLICATION_JSON)
+        .content("{\"ownerName\":\"Location test\",\"initialBalanceCents\":100}"))
+        .andExpect(status().isCreated()).andReturn().getResponse();
+    String payer = om.readTree(response.getContentAsString()).get("id").asText();
+    assertEquals("/api/v1/accounts/" + payer, response.getHeader("Location"));
+    String key = UUID.randomUUID().toString(), payload = body(payer, account(0), 50);
+    String id = om.readTree(transfer(key, payload, 201)).get("id").asText();
+    mvc.perform(post("/api/v1/payments").header("Idempotency-Key", key)
+        .contentType(MediaType.APPLICATION_JSON).content(payload))
+        .andExpect(status().isCreated())
+        .andExpect(header().string("Location", "/api/v1/payments/" + id));
+  }
 }

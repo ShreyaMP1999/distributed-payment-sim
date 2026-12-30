@@ -3,7 +3,8 @@ package com.example.paymentsim.controller;
 import com.example.paymentsim.dto.*;
 import com.example.paymentsim.service.AccountService;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import java.net.URI;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -19,9 +20,9 @@ public class AccountController {
   }
 
   @PostMapping
-  @ResponseStatus(HttpStatus.CREATED)
-  public AccountResponse create(@Valid @RequestBody CreateAccountRequest req) {
-    return accountService.create(req);
+  public ResponseEntity<AccountResponse> create(@Valid @RequestBody CreateAccountRequest req) {
+    var result = accountService.create(req);
+    return ResponseEntity.created(URI.create("/api/v1/accounts/" + result.id())).body(result);
   }
 
   @GetMapping("/{id}")

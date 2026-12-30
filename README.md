@@ -46,7 +46,7 @@ Compose supplies the container database and Redis hostnames automatically. For a
 
 ## API
 
-All amounts are integer cents. Account and payment IDs are UUIDs.
+All amounts are integer cents. Account and payment IDs are UUIDs. Account creation and payment submission return a `Location` header pointing to the resource. Replays keep the same payment URL.
 
 | Method | Path | Body / behavior |
 | --- | --- | --- |

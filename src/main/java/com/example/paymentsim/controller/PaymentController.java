@@ -5,7 +5,8 @@ import com.example.paymentsim.dto.PaymentResponse;
 import com.example.paymentsim.exception.BadRequestException;
 import com.example.paymentsim.service.PaymentService;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import java.net.URI;
 import org.springframework.web.bind.annotation.*;
 
 import com.example.paymentsim.dto.LedgerEntryResponse;
@@ -23,15 +24,15 @@ public class PaymentController {
   }
 
   @PostMapping
-  @ResponseStatus(HttpStatus.CREATED)
-  public PaymentResponse create(
+  public ResponseEntity<PaymentResponse> create(
       @RequestHeader(value = "Idempotency-Key", required = true) String idempotencyKey,
       @Valid @RequestBody CreatePaymentRequest req
   ) {
     if (idempotencyKey == null || idempotencyKey.isBlank() || idempotencyKey.trim().length() > 120) {
       throw new BadRequestException("Idempotency-Key must contain 1 to 120 characters");
     }
-    return paymentService.create(idempotencyKey.trim(), req);
+    var result = paymentService.create(idempotencyKey.trim(), req);
+    return ResponseEntity.created(URI.create("/api/v1/payments/" + result.id())).body(result);
   }
 
   @GetMapping("/{id}/ledger")
