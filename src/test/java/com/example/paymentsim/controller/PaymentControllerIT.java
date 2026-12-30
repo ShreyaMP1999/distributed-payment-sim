@@ -70,9 +70,21 @@ class PaymentControllerIT {
     transfer(key,body(payer,payee,200),201);
     assertEquals(100,balance(payer).get("balanceCents").asLong());
   }
+  @Test void depositAtBalanceLimitFailsWithoutChangingBalance() throws Exception {
+    String id = account(Long.MAX_VALUE - 1);
+    String path = "/api/v1/accounts/{id}/deposit";
+    mvc.perform(post(path, id).contentType(MediaType.APPLICATION_JSON).content("{\"amountCents\":1}"))
+        .andExpect(status().isOk());
+    mvc.perform(post(path, id).contentType(MediaType.APPLICATION_JSON).content("{\"amountCents\":1}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("message").value("The receiving balance would exceed " + Long.MAX_VALUE + " cents."));
+    assertEquals(Long.MAX_VALUE, balance(id).get("balanceCents").asLong());
+  }
+
   @Test void overflowRollsBackBothAccounts() throws Exception {
     String payer=account(100),payee=account(Long.MAX_VALUE),key=UUID.randomUUID().toString();
-    transfer(key,body(payer,payee,1),400);
+    String error = transfer(key,body(payer,payee,1),400);
+    assertTrue(om.readTree(error).get("message").asText().contains(Long.toString(Long.MAX_VALUE)));
     assertEquals(100,balance(payer).get("balanceCents").asLong());
     assertEquals(Long.MAX_VALUE,balance(payee).get("balanceCents").asLong());
     assertTrue(payments.findByIdempotencyKey(key).isEmpty());

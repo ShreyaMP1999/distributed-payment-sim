@@ -43,9 +43,15 @@ public class GlobalExceptionHandler {
   @ExceptionHandler({org.springframework.web.bind.MissingRequestHeaderException.class,
       org.springframework.http.converter.HttpMessageNotReadableException.class,
       org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
-      IllegalArgumentException.class, ArithmeticException.class})
+      IllegalArgumentException.class})
   public ResponseEntity<ApiError> malformed(Exception ex, HttpServletRequest req) {
     return build(HttpStatus.BAD_REQUEST, "Invalid request, identifier, or amount", req.getRequestURI());
+  }
+
+  @ExceptionHandler(ArithmeticException.class)
+  public ResponseEntity<ApiError> overflow(ArithmeticException ex, HttpServletRequest req) {
+    return build(HttpStatus.BAD_REQUEST, "The receiving balance would exceed " + Long.MAX_VALUE + " cents.",
+        req.getRequestURI());
   }
 
   @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)

@@ -73,7 +73,7 @@ curl -sS http://localhost:8080/api/v1/payments \
 
 A committed payment is the authoritative retry record in PostgreSQL. Repeating the same key and payload returns the same payment without another debit. Different payloads with the same committed key return 409. An overlapping request may receive 409; retry it with the same key. A failed transaction rolls back its payment and ledger entries, so it can be retried after fixing the cause. Keys have a maximum of 120 characters and remain reserved for the lifetime of committed records.
 
-Balances are read directly from PostgreSQL to avoid stale cached money values. Redis is included as infrastructure for cache experiments and health monitoring; payment execution does not depend on Redis mappings. Database uniqueness and optimistic account versions protect concurrent writes. Insufficient funds, invalid amounts, malformed input, and missing headers return 400; unknown IDs return 404; conflicting writes return 409. Arithmetic overflow rolls back the transfer.
+Balances are read directly from PostgreSQL to avoid stale cached money values. Redis is included as infrastructure for cache experiments and health monitoring; payment execution does not depend on Redis mappings. Database uniqueness and optimistic account versions protect concurrent writes. Insufficient funds, invalid amounts, malformed input, and missing headers return 400; unknown IDs return 404; conflicting writes return 409. A deposit or transfer that would exceed 9,223,372,036,854,775,807 cents returns 400 and leaves balances unchanged.
 
 ### Reconcile a transfer
 
