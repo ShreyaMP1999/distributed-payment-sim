@@ -77,6 +77,8 @@ Balances are read directly from PostgreSQL to avoid stale cached money values. R
 
 ### Reconcile a transfer
 
+Enter an account ID under **Account balance** and select **View recent transfers** to see the last ten transfers. Copy a payment ID from the result to inspect both sides in **Payment ledger**.
+
 After sending a payment, choose **View debit and credit** in the browser. The payment ID fills in automatically. To inspect an earlier transfer, paste its payment ID or run the following command with that ID.
 
 ```sh

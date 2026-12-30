@@ -48,5 +48,7 @@ assert request('/api/v1/accounts/'+b['id'])['balanceCents'] == 250
 request('/api/v1/accounts/'+a['id']+'/deposit', {'amountCents': 50})
 assert request('/api/v1/accounts/'+a['id'])['balanceCents'] == 800
 with urllib.request.urlopen(origin+'/', timeout=15) as response:
-    assert b'Payment Simulator' in response.read()
+    page = response.read()
+    assert b'Payment Simulator' in page
+    assert b'View recent transfers' in page
 print('PASS: health, browser page, accounts, transfer, retry, conflict, ledger, balances, deposit')

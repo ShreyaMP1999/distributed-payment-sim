@@ -8,7 +8,9 @@
 <header><h1>Payment Simulator</h1><p>Create accounts, move test money, and safely repeat a payment.</p><p><small>Demo only. Amounts are whole cents. Save the account IDs shown below.</small></p></header>
 <main>
 <section><h2>Create account</h2><form id="create"><label for="owner">Owner name</label><input id="owner" required maxlength="120" placeholder="Alice"><label for="initial">Starting balance in cents</label><input id="initial" type="number" min="0" step="1" value="10000" required><button>Create account</button></form></section>
-<section><h2>Account balance</h2><form id="lookup"><label for="account">Account ID</label><input id="account" required placeholder="Account UUID"><button>Get balance</button></form><form id="deposit"><label for="depositAmount">Deposit in cents</label><input id="depositAmount" type="number" min="1" step="1" value="100" required><button>Deposit into this account</button></form></section>
+<section><h2>Account balance</h2><form id="lookup"><label for="account">Account ID</label><input id="account" required placeholder="Account UUID"><button>Get balance</button></form>
+<form id="history"><button>View recent transfers</button></form>
+<form id="deposit"><label for="depositAmount">Deposit in cents</label><input id="depositAmount" type="number" min="1" step="1" value="100" required><button>Deposit into this account</button></form></section>
 <section><h2>Send payment</h2><form id="payment"><label for="payer">Payer ID</label><input id="payer" required><label for="payee">Payee ID</label><input id="payee" required><label for="amount">Amount in cents</label><input id="amount" type="number" min="1" step="1" value="250" required><label for="key">Idempotency key</label><input id="key" required maxlength="120"><small>Keep this key to retry. Change it for a new payment.</small><button>Send or retry payment</button></form><button id="newKey" type="button">Generate new payment key</button></section>
 </main>
 <section style="margin-top:20px">
@@ -36,8 +38,17 @@ async function request(url,body,key){const headers={'Content-Type':'application/
 }
 function form(id,run){document.getElementById(id).addEventListener('submit',async e=>{e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;try{await run();}catch(err){document.getElementById('result').textContent=err.message;}finally{button.disabled=false;}});}
 form('create',async()=>{const a=await request('accounts',{ownerName:value('owner'),initialBalanceCents:cents('initial')});document.getElementById('account').value=a.id;if(!value('payer'))document.getElementById('payer').value=a.id;else if(!value('payee'))document.getElementById('payee').value=a.id;});
-form('lookup',()=>request('accounts/'+encodeURIComponent(value('account'))));
-form('deposit',()=>{if(!value('account'))throw Error('Enter an account ID first.');return request('accounts/'+encodeURIComponent(value('account'))+'/deposit',{amountCents:cents('depositAmount')});});
+function accountPath(){
+  const id=value('account');
+  if(!id)throw Error('Enter an account ID first.');
+  return 'accounts/'+encodeURIComponent(id);
+}
+form('lookup',()=>request(accountPath()));
+form('history',async()=>{
+  const transfers=await request(accountPath()+'/transfers');
+  if(!transfers.length)document.getElementById('result').textContent='No transfers for this account yet.';
+});
+form('deposit',()=>request(accountPath()+'/deposit',{amountCents:cents('depositAmount')}));
 form('ledger',()=>request('payments/'+encodeURIComponent(value('paymentId'))+'/ledger'));
 form('payment',async()=>{
   const payment=await request('payments',{payerAccountId:value('payer'),payeeAccountId:value('payee'),amountCents:cents('amount')},value('key'));
