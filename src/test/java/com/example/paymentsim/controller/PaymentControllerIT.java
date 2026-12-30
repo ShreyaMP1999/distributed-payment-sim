@@ -198,4 +198,13 @@ class PaymentControllerIT {
         .andExpect(status().isCreated())
         .andExpect(header().string("Location", "/api/v1/payments/" + id));
   }
+
+  @Test void accountAndPaymentResponsesPreventStorage() throws Exception {
+    mvc.perform(get("/api/v1/accounts/{id}", account(50)))
+        .andExpect(status().isOk())
+        .andExpect(header().string("Cache-Control", "no-store"));
+    mvc.perform(get("/api/v1/payments/{id}", UUID.randomUUID()))
+        .andExpect(status().isNotFound())
+        .andExpect(header().string("Cache-Control", "no-store"));
+  }
 }
