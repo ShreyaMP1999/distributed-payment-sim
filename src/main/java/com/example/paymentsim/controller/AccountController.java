@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import java.net.URI;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -23,6 +24,11 @@ public class AccountController {
   public ResponseEntity<AccountResponse> create(@Valid @RequestBody CreateAccountRequest req) {
     var result = accountService.create(req);
     return ResponseEntity.created(URI.create("/api/v1/accounts/" + result.id())).body(result);
+  }
+
+  @GetMapping("/{id}/transfers")
+  public List<AccountTransfer> recentTransfers(@PathVariable UUID id) {
+    return accountService.recentTransfers(id);
   }
 
   @GetMapping("/{id}")

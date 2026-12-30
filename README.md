@@ -52,6 +52,7 @@ All amounts are integer cents. Account and payment IDs are UUIDs. Account creati
 | --- | --- | --- |
 | POST | `/api/v1/accounts` | `{"ownerName":"Alice","initialBalanceCents":10000}` |
 | GET | `/api/v1/accounts/{id}` | Current committed balance |
+| GET | `/api/v1/accounts/{id}/transfers` | Latest 10 transfers, newest first. Each includes payment ID, direction, amount in cents and timestamp. Excludes deposits and opening balances. |
 | POST | `/api/v1/accounts/{id}/deposit` | `{"amountCents":500}` |
 | POST | `/api/v1/payments` | Transfer; requires `Idempotency-Key` header |
 | GET | `/api/v1/payments/{id}` | Payment details |

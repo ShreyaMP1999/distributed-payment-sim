@@ -207,4 +207,24 @@ class PaymentControllerIT {
         .andExpect(status().isNotFound())
         .andExpect(header().string("Cache-Control", "no-store"));
   }
+
+  @Test void recentTransfersAreBoundedAndScopedToTheAccount() throws Exception {
+    String route = "/api/v1/accounts/{id}/transfers";
+    String payer = account(100), payee = account(0);
+    mvc.perform(get(route, UUID.randomUUID())).andExpect(status().isNotFound());
+    mvc.perform(get(route, payer)).andExpect(status().isOk()).andExpect(content().json("[]"));
+    String latest = null;
+    for (int amount = 1; amount <= 11; amount++) {
+      String result = transfer(UUID.randomUUID().toString(), body(payer, payee, amount), 201);
+      latest = om.readTree(result).get("id").asText();
+    }
+    mvc.perform(get(route, payer)).andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(10))
+        .andExpect(jsonPath("$[0].paymentId").value(latest))
+        .andExpect(jsonPath("$[0].direction").value("DEBIT"))
+        .andExpect(jsonPath("$[9].amountCents").value(2));
+    mvc.perform(get(route, payee)).andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].paymentId").value(latest))
+        .andExpect(jsonPath("$[0].direction").value("CREDIT"));
+  }
 }

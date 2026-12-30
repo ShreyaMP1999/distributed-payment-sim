@@ -33,6 +33,11 @@ except urllib.error.HTTPError as error:
 else:
     raise AssertionError('Expected a conflict for changed payment data')
 
+for account, direction in [(a, 'DEBIT'), (b, 'CREDIT')]:
+    history = request('/api/v1/accounts/' + account['id'] + '/transfers')
+    assert len(history) == 1
+    assert history[0]['paymentId'] == payment['id']
+    assert history[0]['direction'] == direction
 entries = request(payment_path + '/ledger')
 assert [(e['direction'], e['accountId'], e['amountCents']) for e in entries] == [
     ('DEBIT', a['id'], 250),
